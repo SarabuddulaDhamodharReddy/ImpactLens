@@ -47,7 +47,7 @@ The Express API accepts in-memory source snapshots; the application never execut
 
 Copy `.env.example` to `.env`. Do not add actual secrets to Git.
 
-- `GITHUB_TOKEN`: a read-only token for more GitHub API requests; the importer rejects private repositories.
+- No GitHub token required for normal use: the public ZIP archive endpoint imports a snapshot and captures the commit SHA. Optional `GITHUB_TOKEN` enables a REST fallback; private repositories are rejected.
 - `MONGODB_URI`: persists report summaries and evidence. Without it, the analyzer still works.
 - `GEMINI_API_KEY`: optional AI-generated explanation of graph evidence; defaults to rule-based guidance without a key.
 - `GEMINI_MODEL`: configurable Gemini model.
@@ -71,11 +71,11 @@ Direct URL format: `http://localhost:3001/owner/repository`.
 
 ## Verification
 
-`npm test` covers cross-file aliases, direct/transitive impact, deleted files, formatting-only changes, cycles, multi-language adapters, module criticality, unfamiliar-language file fallback, API behavior, and GitHub URL validation. `npm run build` generates the production frontend.
+`npm test` covers cross-file aliases, direct/transitive impact, deleted files, formatting-only changes, cycles, multi-language adapters, module criticality, unfamiliar-language file fallback, API behavior, GitHub URL validation, and archive extraction limits. `npm run build` generates the production frontend.
 
 ## Scope and next milestones
 
-This is a working prototype, not a production-ready static analysis service. Current GitHub imports limit file size/count and flag partial imports. More advanced work includes full cross-language resolution, incremental parsing, large-project graph clustering, proper per-user accounts and saved workspaces, Git commit comparisons, and deployment.
+This is a working prototype, not a production-ready static analysis service. Current GitHub imports limit compressed archive size to 20 MB, total source to 4 MB, individual file size to 150 KB, and count to 200 files, and flag partial imports. Archives are inspected in memory; files are not extracted onto the filesystem. More advanced work includes full cross-language resolution, incremental parsing, large-project graph clustering, proper per-user accounts and saved workspaces, Git commit comparisons, and deployment.
 
 ## Free demo deployment
 
