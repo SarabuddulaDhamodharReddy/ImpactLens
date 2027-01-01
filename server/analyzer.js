@@ -1,6 +1,8 @@
 import ts from 'typescript';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {moduleAnalysis,fileGraph} from './modules.js';
+import {buildOtherGraphs,languageFor} from './languages.js';
 const ROOT='/virtual';
 const slash=s=>s.replaceAll('\\','/');
 const normalize=p=>path.posix.normalize('/'+slash(p)).slice(1);
@@ -24,7 +26,7 @@ function signature(n,name){
  if(ts.isClassDeclaration(n))return 'class '+name+' '+(n.heritageClauses||[]).map(h=>h.getText()).join(' ');
  return name;
 }
-export function buildGraph(input){
+function buildJsGraph(input){
  const files=Object.fromEntries(Object.entries(input).map(([p,s])=>[ROOT+'/'+normalize(p),s]));
  const host=ts.createCompilerHost(opts);
  host.fileExists=f=>Object.hasOwn(files,slash(f));
@@ -85,6 +87,12 @@ export function buildGraph(input){
  for(const s of symbols)add('file:'+s.file,s.id,'CONTAINS',s.start);
  return {symbols,edges,unresolved,diagnostics,files:Object.keys(input).sort()};
 }
+export function buildGraph(input){
+ const groups={}; for(const [file,source] of Object.entries(input)){const lang=languageFor(file);if(lang)(groups[lang]??={})[file]=source;}
+ const js=buildJsGraph(groups.javascript||{}); const others=buildOtherGraphs(groups);
+ const graph={symbols:[...js.symbols,...others.symbols],edges:[...js.edges,...others.edges],unresolved:[...js.unresolved,...others.unresolved],diagnostics:[...js.diagnostics,...others.diagnostics],files:Object.keys(input).sort()};
+ graph.modules=fileGraph(input,graph);return graph;
+}
 export function analyze(before,after){
  const baseline=buildGraph(before),workspace=buildGraph(after),old=new Map(baseline.symbols.map(s=>[s.id,s])),now=new Map(workspace.symbols.map(s=>[s.id,s]));
  const changes=[];
@@ -109,5 +117,6 @@ export function analyze(before,after){
   }
  }
  const impacts=[...impacted.values()].sort((a,b)=>a.distance-b.distance||b.score-a.score||a.id.localeCompare(b.id));
- return {baseline,workspace,changes,impacts,changedFiles:[...new Set([...Object.keys(before),...Object.keys(after)])].filter(f=>before[f]!==after[f]),affectedFiles:[...new Set(impacts.map(x=>x.file))],summary:{changes:changes.length,direct:impacts.filter(i=>i.level==='direct').length,transitive:impacts.filter(i=>i.level==='transitive').length},warnings:[...workspace.unresolved,...workspace.diagnostics],explanation:changes.length?'Potential impacts are derived from resolved static dependencies, not confirmed runtime failures. Review changed contracts and affected callers.':'No symbol changes detected.'};
+ const modules=moduleAnalysis(before,after,{baseline,workspace,changes,impacts});
+ return {baseline,workspace,changes,impacts,modules,changedFiles:[...new Set([...Object.keys(before),...Object.keys(after)])].filter(f=>before[f]!==after[f]),affectedFiles:[...new Set(impacts.map(x=>x.file))],summary:{changes:changes.length,direct:impacts.filter(i=>i.level==='direct').length,transitive:impacts.filter(i=>i.level==='transitive').length},warnings:[...workspace.unresolved,...workspace.diagnostics],explanation:changes.length?'Potential impacts are derived from resolved static dependencies, not confirmed runtime failures. Review changed contracts and affected callers.':'No symbol changes detected.'};
 }

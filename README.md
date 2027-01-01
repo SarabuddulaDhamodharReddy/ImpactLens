@@ -1,31 +1,82 @@
 # ImpactLens
 
-A JavaScript symbol-level code change impact analysis and dependency visualization platform.
+**Multi-language code change impact analysis and dependency visualization.** Import a public GitHub repository, explore its symbol graph, edit a source file in the browser, then trace the potential impact on direct callers and transitive dependents.
 
-## Development status
+## Quick start
 
-- Static analysis with TypeScript 5 compiler API, cross-file symbol resolution and reverse BFS.
-- Baseline and edited workspace comparison: modified, added and deleted symbols.
-- GitHub public repository import, optional read-only token for rate limits.
-- Optional MongoDB report storage and Gemini explanations. No source code execution.
-- React workspace, editor and dependency graph are in development.
-
-## Run
-
-Requires Node.js 22+ and npm.
+Requirements: Node.js 22+ and npm.
 
 ```bash
 npm ci
 npm test
-npm run start
-# In a second terminal:
-npm run dev
+npm run build
+npm start
 ```
 
-Open the URL printed by Vite. The API listens on port 3001 by default.
-Copy the example environment file to `.env` for optional integrations.
-Never commit credentials.
+Open **http://localhost:3001**. The bundled demonstration runs without external credentials. Click **Apply example change**, then **Analyze changes**. The report should identify the changed `discount()` signature, direct impact `cartTotal()`, and indirect impact `checkout()`, with evidence paths. The unrelated formatter should not be affected.
 
-## Analysis boundary
+For frontend development, run `npm start` and `npm run dev` in separate terminals. Open the Vite URL.
 
-The output is potential impact, not proven runtime breakage. Computed calls, runtime dependency injection, dynamic imports, bundler aliases and unsupported patterns may be incomplete. The GitHub importer limits the number of files and explicitly flags truncated imports.
+## Supported source languages
+
+| Language | Analysis |
+| --- | --- |
+| JavaScript / JSX, TypeScript / TSX | TypeScript Compiler API symbol, alias and module resolution; calls, references, inheritance and instantiation |
+| Python | Tree-sitter syntax, local declarations, uniquely resolved explicit module imports/aliases and calls |
+| Java | Tree-sitter declarations, unique explicit class imports, package and static/local calls; conservative resolution |
+| C / C++ | Experimental Tree-sitter declarations and unique local calls; does not infer cross-translation-unit linkage or virtual dispatch |
+
+Other text-based languages and config files can be imported and edited using conservative file-level path analysis. Coverage is explicitly reported. The adapter registry makes further languages possible. We do not claim complete semantic analysis for all languages. Dynamic calls, runtime dependency injection, compiler-specific features, overloaded Java methods, C/C++ pointers and cross-language bindings may be unresolved. Ambiguous matches are omitted, rather than guessed.
+
+## Architecture
+
+```text
+GitHub URL -> immutable baseline -> language adapters -> symbol graph
+                                -> edited workspace  -> new graph
+                                      |
+                         symbol diff + reverse BFS
+                                      |
+                    evidence paths / risk / test guidance
+                                      |
+       React + Monaco editor + React Flow visualization
+```
+
+The Express API accepts in-memory source snapshots; the application never executes imported code. The project uses an explicit Analyze button, rather than parsing every keystroke. The risk score is a transparent heuristic, not a measured probability. Module criticality includes downstream reach and recognizable application entry points; the report gives migration and regression-test suggestions. It does not claim an application will collapse without runtime evidence.
+
+## Optional configuration
+
+Copy `.env.example` to `.env`. Do not add actual secrets to Git.
+
+- `GITHUB_TOKEN`: a read-only token for more GitHub API requests; the importer rejects private repositories.
+- `MONGODB_URI`: persists report summaries and evidence. Without it, the analyzer still works.
+- `GEMINI_API_KEY`: optional AI-generated explanation of graph evidence; defaults to rule-based guidance without a key.
+- `GEMINI_MODEL`: configurable Gemini model.
+- `PORT`: server port (default 3001).
+
+Never deploy the shared report-history API with sensitive repositories or credentials without implementing user authentication and report access controls.
+
+## API
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | /api/health | Health and optional database status |
+| GET | /api/demo | Example files and patch |
+| POST | /api/repositories/import | Import a public GitHub URL and optional branch/ref |
+| POST | /api/graph | Build the graph from a source snapshot |
+| POST | /api/analyze | Compare baseline and workspace |
+| POST | /api/explain | Explain evidence and recommend tests |
+| GET | /api/reports | List persisted summaries when enabled |
+
+Direct URL format: `http://localhost:3001/owner/repository`.
+
+## Verification
+
+`npm test` covers cross-file aliases, direct/transitive impact, deleted files, formatting-only changes, cycles, multi-language adapters, module criticality, unfamiliar-language file fallback, API behavior, and GitHub URL validation. `npm run build` generates the production frontend.
+
+## Scope and next milestones
+
+This is a working prototype, not a production-ready static analysis service. Current GitHub imports limit file size/count and flag partial imports. More advanced work includes full cross-language resolution, incremental parsing, large-project graph clustering, proper per-user accounts and saved workspaces, Git commit comparisons, and deployment.
+
+## Free demo deployment
+
+The included Render blueprint targets the free web-service plan, serving the frontend and API on the same origin. A custom domain is optional. To use the literal "replace hub with impact" URL (for example, a domain shaped like gitimpact.com), the team must obtain and configure that domain; the repository route itself is already implemented. No domain registration or hosted service is provisioned by this repository.
