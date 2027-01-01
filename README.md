@@ -67,7 +67,7 @@ Never deploy the shared report-history API with sensitive repositories or creden
 | POST | /api/explain | Explain evidence and recommend tests |
 | GET | /api/reports | List persisted summaries when enabled |
 
-Direct URL format: `http://localhost:3001/owner/repository`.
+Direct URL format: `http://localhost:3001/owner/repository` (optional `?ref=develop` for a branch).
 
 ## Verification
 
