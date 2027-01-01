@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url';
 import mongoose from 'mongoose';
 import {analyze,buildGraph} from './analyzer.js';
 import {importRepo} from './github.js';
+import {prepareLanguages} from './languages.js';
 import {acceptableSource} from './modules.js';
 import {explainReport} from './explanations.js';
 import {demo,demoChange} from './demo.js';
@@ -20,8 +21,8 @@ function validate(files){
 }
 const Analysis=mongoose.model('Analysis',new mongoose.Schema({name:String,createdAt:{type:Date,default:Date.now},summary:Object,changes:Array,impacts:Array,changedFiles:Array,affectedFiles:Array},{versionKey:false}));
 app.post('/api/repositories/import',async(q,r)=>{try{r.json(await importRepo(q.body.url,q.body.ref));}catch(e){r.status(400).json({error:e.message});}});
-app.post('/api/graph',(q,r)=>{try{r.json(buildGraph(validate(q.body.files)));}catch(e){r.status(400).json({error:e.message});}});
-app.post('/api/analyze',async(q,r)=>{try{const result=analyze(validate(q.body.baseline),validate(q.body.workspace));if(mongoose.connection.readyState===1&&q.body.save===true){const report=await Analysis.create({name:q.body.name,summary:result.summary,changes:result.changes,impacts:result.impacts,changedFiles:result.changedFiles,affectedFiles:result.affectedFiles});result.reportId=report.id;}r.json(result);}catch(e){r.status(400).json({error:e.message});}});
+app.post('/api/graph',async(q,r)=>{try{const files=validate(q.body.files);await prepareLanguages(files);r.json(buildGraph(files));}catch(e){r.status(400).json({error:e.message});}});
+app.post('/api/analyze',async(q,r)=>{try{const baseline=validate(q.body.baseline),workspace=validate(q.body.workspace);await prepareLanguages({...baseline,...workspace});const result=analyze(baseline,workspace);if(mongoose.connection.readyState===1&&q.body.save===true){const report=await Analysis.create({name:q.body.name,summary:result.summary,changes:result.changes,impacts:result.impacts,changedFiles:result.changedFiles,affectedFiles:result.affectedFiles});result.reportId=report.id;}r.json(result);}catch(e){r.status(400).json({error:e.message});}});
 app.get('/api/reports',async(q,r)=>{if(mongoose.connection.readyState!==1)return r.json([]);r.json(await Analysis.find().sort({createdAt:-1}).limit(20).lean());});
 app.post('/api/explain',async(q,r)=>{
  const {changes=[],impacts=[],modules=[],snippets=[]}=q.body||{};

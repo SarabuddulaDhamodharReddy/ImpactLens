@@ -3,14 +3,15 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
-const config={javascript:['js','jsx','mjs','cjs','ts','tsx','mts','cts'],python:['py'],java:['java'],c:['c','h'],cpp:['cpp','cc','cxx','hpp','hh','hxx']};
+const config={javascript:['js','jsx','mjs','cjs','ts','tsx','mts','cts'],python:['py'],java:['java'],c:['c','h'],cpp:['cpp','cc','cxx','hpp','hh','hxx'],go:['go'],rust:['rs'],ruby:['rb'],php:['php'],c_sharp:['cs']};
 export const supportedExtensions=Object.values(config).flat();
 export function languageFor(file){const ext=file.split('.').at(-1).toLowerCase();return Object.keys(config).find(lang=>config[lang].includes(ext));}
 await Parser.init();
 const parsers={};
-for(const lang of ['python','java','c','cpp']){
- const p=new Parser();p.setLanguage(await Language.load(require.resolve('tree-sitter-wasms/out/tree-sitter-'+lang+'.wasm')));parsers[lang]=p;
-}
+async function loadParser(lang){if(parsers[lang])return;const p=new Parser();try{p.setLanguage(await Language.load(require.resolve('tree-sitter-wasms/out/tree-sitter-'+lang+'.wasm')));parsers[lang]=p;}catch(e){p.delete();throw e;}}
+for(const lang of ['python','java','c','cpp'])await loadParser(lang);
+// Load extra grammar modules only when a project actually uses them.
+export async function prepareLanguages(files){for(const lang of new Set(Object.keys(files).map(languageFor).filter(x=>x&&x!=='javascript'))){if(!parsers[lang])await loadParser(lang);}}
 const field=(n,k)=>n.childForFieldName(k);
 const text=(n,k)=>field(n,k)?.text||'';
 const ident=n=>!n?'':(/identifier$/.test(n.type)?n.text:ident(field(n,'declarator'))||ident(field(n,'name')));
@@ -20,6 +21,12 @@ function declaration(n,lang){
  if(lang==='java'){
   if(['class_declaration','interface_declaration','enum_declaration','record_declaration'].includes(n.type))return {name:text(n,'name'),kind:'class',params:text(n,'superclass')};
   if(['method_declaration','constructor_declaration'].includes(n.type))return {name:text(n,'name'),kind:'method',params:text(n,'parameters'),extra:text(n,'type')};
+ }
+ const generic={go:['function_declaration','method_declaration','type_declaration'],rust:['function_item','struct_item','enum_item','trait_item'],ruby:['method','singleton_method','class','module'],php:['function_definition','method_declaration','class_declaration','interface_declaration'],c_sharp:['method_declaration','constructor_declaration','class_declaration','struct_declaration','interface_declaration','record_declaration']};
+ if(generic[lang]?.includes(n.type)){
+  const name=text(n,'name');if(!name)return null;
+  const kind=/class|struct|enum|trait|interface|module|record|type_declaration/.test(n.type)?'class':/method|constructor/.test(n.type)?'method':'function';
+  return {name,kind,params:text(n,'parameters'),extra:text(n,'return_type')||text(n,'result')||text(n,'type')};
  }
  if(lang==='c'||lang==='cpp'){
   if(n.type==='function_definition'){const d=field(n,'declarator');return {name:ident(d),kind:'function',params:text(d,'parameters'),extra:text(n,'type')};}
@@ -103,7 +110,7 @@ export function buildOtherGraphs(groups){
    }
    // C/C++: only uniquely named calls in the same translation unit; cross-unit
    // linkage and member dispatch require semantic tooling and are not inferred.
-   return expression.includes('.')||expression.includes('::')?null:unique(local.filter(s=>s.name===expression&&s.kind==='function'));
+   return expression.includes('.')||expression.includes('::')?null:unique(local.filter(s=>s.name===expression&&['function','method'].includes(s.kind)&&(s.parent===owner.parent||!s.parent)));
   }
   function references(n,owner){
    const own=r.nodeOwners.get(n.id)||owner;let call='';
@@ -111,7 +118,11 @@ export function buildOtherGraphs(groups){
     if(r.lang==='python'&&n.type==='call')call=text(n,'function');
     if(r.lang==='java'&&n.type==='method_invocation')call=(text(n,'object')?text(n,'object')+'.':'')+text(n,'name');
     if(['c','cpp'].includes(r.lang)&&n.type==='call_expression')call=text(n,'function');
-    if(call){const target=callTarget(call,own);if(target)add(own.id,target.id,'CALLS',n.startPosition.row+1,r.lang==='java'?'conservative':'resolved');else unresolved.push({file:r.file,line:n.startPosition.row+1,kind:'unresolved call',expression:call});}
+    if(['go','rust'].includes(r.lang)&&n.type==='call_expression')call=text(n,'function');
+    if(r.lang==='ruby'&&n.type==='call'&&!field(n,'receiver'))call=text(n,'method');
+    if(r.lang==='php'&&n.type==='function_call_expression')call=text(n,'function');
+    if(r.lang==='c_sharp'&&n.type==='invocation_expression')call=text(n,'function');
+    if(call){const target=callTarget(call,own);if(target)add(own.id,target.id,'CALLS',n.startPosition.row+1,['python','c','cpp'].includes(r.lang)?'resolved':'conservative');else unresolved.push({file:r.file,line:n.startPosition.row+1,kind:'unresolved call',expression:call});}
    }
    for(const ch of n.namedChildren)references(ch,own);
   }

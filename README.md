@@ -25,6 +25,7 @@ For frontend development, run `npm start` and `npm run dev` in separate terminal
 | Python | Tree-sitter syntax, local declarations, uniquely resolved explicit module imports/aliases and calls |
 | Java | Tree-sitter declarations, unique explicit class imports, package and static/local calls; conservative resolution |
 | C / C++ | Experimental Tree-sitter declarations and unique local calls; does not infer cross-translation-unit linkage or virtual dispatch |
+| Go, Rust, Ruby, PHP, C# | On-demand Tree-sitter structural declarations and unique local calls; cross-module semantic resolution is not yet guaranteed |
 
 Other text-based languages and config files can be imported and edited using conservative file-level path analysis. Coverage is explicitly reported. The adapter registry makes further languages possible. We do not claim complete semantic analysis for all languages. Dynamic calls, runtime dependency injection, compiler-specific features, overloaded Java methods, C/C++ pointers and cross-language bindings may be unresolved. Ambiguous matches are omitted, rather than guessed.
 
