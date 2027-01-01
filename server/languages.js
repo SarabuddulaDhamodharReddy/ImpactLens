@@ -54,7 +54,7 @@ export function buildOtherGraphs(groups){
      const qualified=owner?owner.qualified+'.'+d.name:d.name;
      let id=file+'::'+qualified;const signature=(d.extra?d.extra+' ':'')+d.name+(d.params||'');
      let sfx=2;while(symbols.some(x=>x.id===id))id=file+'::'+qualified+'#'+sfx++;
-     current={id,name:d.name,qualified,kind:d.kind,file,lang,start:n.startPosition.row+1,end:n.endPosition.row+1,signature,hash:fingerprint(n),exported:!d.name.startsWith('_'),parent:owner?.id||null};
+     current={id,name:d.name,qualified,kind:d.kind,file,lang,start:n.startPosition.row+1,end:n.endPosition.row+1,signature,hash:fingerprint(n),exported:!d.name.startsWith('_'),parent:owner?.id||null,locals:[]};
      symbols.push(current);nodeOwners.set(n.id,current);
      (byLang.get(lang)||byLang.set(lang,[]).get(lang)).push(current);(byFile.get(file)||byFile.set(file,[]).get(file)).push(current);add('file:'+file,id,'CONTAINS',current.start);
     }
@@ -71,7 +71,15 @@ export function buildOtherGraphs(groups){
      if(full.startsWith('static ')){const a=full.slice(7).split('.');rec.staticImports.set(a.at(-1),a.slice(0,-1).join('.'));}
      else if(!full.endsWith('.*'))rec.imports.set(full.split('.').at(-1),{module:full});
     }
-    for(const c of n.namedChildren)scan(c,current);
+    if(current){
+    const parameters=['parameters','formal_parameters','formal_parameter_list','parameter_list','method_parameters','function_value_parameters'];
+    const isParameterContainer=parameters.includes(n.type);
+    const localNodes=['variable_declarator','assignment','short_var_declaration','let_declaration','local_variable_declaration','simple_parameter','formal_parameter','parameter_declaration','parameter'];
+    const addLocal=(name,kind)=>{if(!name)return;const line=n.startPosition.row+1;if(current.locals.length<100&&!current.locals.some(x=>x.name===name&&x.kind===kind))current.locals.push({name,kind,line,type:text(n,'type')||null});};
+    if(isParameterContainer)for(const c of n.namedChildren){const name=text(c,'name')||text(c,'pattern')||ident(field(c,'declarator'))||(['identifier','simple_identifier','variable_name'].includes(c.type)?c.text:'');addLocal(name,'parameter');}
+    if(localNodes.includes(n.type)){const name=text(n,'name')||text(n,'left')||text(n,'pattern')||ident(field(n,'declarator'));if(name&&/^[\w$]+$/.test(name))addLocal(name, /parameter/.test(n.type)?'parameter':'local variable');}
+   }
+   for(const c of n.namedChildren)scan(c,current);
    }
    scan(root,null);
   }

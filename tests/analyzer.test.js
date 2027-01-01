@@ -25,3 +25,4 @@ test('module deletion estimates entry point risk with evidence and mitigation',(
 test('unfamiliar language has file-level impact fallback without invented symbols',()=>{
  const a={'main.xyz':'require("./helper.xyz")','helper.xyz':'custom language source'};const b={...a,'helper.xyz':'updated source'};const r=analyze(a,b);assert.equal(r.changes.length,0);assert.equal(r.modules.impacts[0].file,'main.xyz');assert.equal(r.modules.impacts[0].certainty,'heuristic');
 });
+test('function drill-down exposes parameters and local variables',()=>{const g=buildGraph({'sample.js':'export function compute(price){const total=price*2;let count=1;return total+count}'});const s=g.symbols.find(x=>x.name==='compute');assert.deepEqual(s.locals.map(v=>[v.name,v.kind]),[['price','parameter'],['total','local variable'],['count','local variable']]);});

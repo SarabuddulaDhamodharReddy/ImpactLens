@@ -13,7 +13,7 @@ npm run build
 npm start
 ```
 
-Open **http://localhost:3001**. The bundled demonstration runs without external credentials. Approve the prompt to open StackBlitz, wait for the editor to connect, click **Apply example change**, then **Analyze changes**. The report should identify the changed `discount()` signature, direct impact `cartTotal()`, and indirect impact `checkout()`, with evidence paths. The unrelated formatter should not be affected.
+Open **http://localhost:3001**. The bundled demonstration runs without external credentials. Click **Load demo**, approve the prompt to open StackBlitz, wait for the editor to connect, click **Apply example change**, then **Analyze changes**. The report should identify the changed `discount()` signature, direct impact `cartTotal()`, and indirect impact `checkout()`, with evidence paths. The unrelated formatter should not be affected.
 
 For frontend development, run `npm start` and `npm run dev` in separate terminals. Open the Vite URL.
 
@@ -42,7 +42,7 @@ GitHub URL -> immutable baseline -> language adapters -> symbol graph
        React + StackBlitz SDK + React Flow visualization
 ```
 
-The Express API accepts in-memory source snapshots; ImpactLens never executes imported code. The embedded StackBlitz workspace receives source only after user consent, in a separate workspace directory with an inert root and no imported runtime scripts. StackBlitz is a third-party service and may require a supported browser/network; do not send confidential source or credentials. The StackBlitz SDK returns edited snapshots for analysis. The project uses an explicit Analyze button, rather than parsing every keystroke. The risk score is a transparent heuristic, not a measured probability. Module criticality includes downstream reach and recognizable application entry points; the report gives migration and regression-test suggestions. It does not claim an application will collapse without runtime evidence.
+The Express API accepts in-memory source snapshots; ImpactLens never executes imported code. The embedded StackBlitz workspace receives source only after user consent, in a separate workspace directory with an inert root and no imported runtime scripts. StackBlitz is a third-party service and may require a supported browser/network; do not send confidential source or credentials. The StackBlitz SDK returns edited snapshots for analysis. Switching repositories automatically closes an unchanged workspace; if edits exist, the user may keep working, download the snapshot, or switch. The project uses an explicit Analyze button, rather than parsing every keystroke. The risk score is a transparent heuristic, not a measured probability. Module criticality includes downstream reach and recognizable application entry points; the report gives migration and regression-test suggestions. It does not claim an application will collapse without runtime evidence.
 
 ## Optional configuration
 
@@ -81,3 +81,14 @@ This is a working prototype, not a production-ready static analysis service. Cur
 ## Free demo deployment
 
 The included Render blueprint targets the free web-service plan, serving the frontend and API on the same origin. A custom domain is optional. To use the literal "replace hub with impact" URL (for example, a domain shaped like gitimpact.com), the team must obtain and configure that domain; the repository route itself is already implemented. No domain registration or hosted service is provisioned by this repository.
+
+## Visual navigation
+
+Inspired by the architecture-first grouping and ELK layout described in the [GitDiagram repository](https://github.com/ahmedkhaleel2004/gitdiagram), ImpactLens uses an independent, evidence-based hierarchy:
+
+- Files grouped into real repository folders and components; each file name is an interactive link to its symbol graph.
+- File → functions, classes, methods and top-level declarations → parameters and local variables, with resolved symbol links where available.
+- GitHub-style collapsible source tree; select a source file to open the connected StackBlitz editor.
+- Optional full file map, module and symbol views, zoom-to-fit, expanded view, and Mermaid text export.
+
+The grouping and local variable metadata are determined without an AI call. No GitDiagram source code is copied; its public architecture is a design reference.

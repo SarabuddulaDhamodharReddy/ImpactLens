@@ -56,6 +56,24 @@ function buildJsGraph(input){
   register(sf,null,sf);
   for(const d of program.getSyntacticDiagnostics(sf))diagnostics.push({file:keyFile(sf),message:ts.flattenDiagnosticMessageText(d.messageText,' '),line:d.start==null?null:sf.getLineAndCharacterOfPosition(d.start).line+1});
  }
+ // Local details are kept out of the global dependency graph and exposed on
+ // demand when a developer drills into a particular symbol.
+ for(const [node,sym] of lookup){
+  const locals=[],seen=new Set();
+  function bind(name,kind,decl){
+   if(!name)return;
+   if(ts.isIdentifier(name)){const line=decl.getSourceFile().getLineAndCharacterOfPosition(decl.getStart()).line+1,key=kind+'|'+name.text+'|'+line;if(!seen.has(key)){seen.add(key);locals.push({name:name.text,kind,line,type:decl.type?.getText()||null});}}
+   else if(ts.isObjectBindingPattern(name)||ts.isArrayBindingPattern(name))for(const el of name.elements)if(ts.isBindingElement(el))bind(el.name,kind,decl);
+  }
+  function scanLocal(n){
+   if(n!==node&&lookup.has(n))return;
+   if(ts.isParameter(n))bind(n.name,'parameter',n);
+   else if(ts.isVariableDeclaration(n)&&n!==node)bind(n.name,'local variable',n);
+   else if(ts.isPropertyDeclaration(n))bind(n.name,'field',n);
+   ts.forEachChild(n,scanLocal);
+  }
+  scanLocal(node);sym.locals=locals.slice(0,100);
+ }
  const ids=new Set();const add=(from,to,kind,line)=>{if(!from||!to||from===to)return;const k=from+'|'+to+'|'+kind;if(!ids.has(k)){ids.add(k);edges.push({from,to,kind,line});}};
  function resolve(n){
    let s=checker.getSymbolAtLocation(n);if(s&&(s.flags&ts.SymbolFlags.Alias)){try{s=checker.getAliasedSymbol(s)}catch{}}
