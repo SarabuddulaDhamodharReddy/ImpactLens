@@ -49,7 +49,7 @@ Copy `.env.example` to `.env`. Do not add actual secrets to Git.
 
 - No GitHub token required for normal use: the public ZIP archive endpoint imports a snapshot and captures the commit SHA. Optional `GITHUB_TOKEN` enables a REST fallback; private repositories are rejected.
 - `MONGODB_URI`: persists report summaries and evidence. Without it, the analyzer still works.
-- `GEMINI_API_KEY`: optional AI-generated explanation of graph evidence; defaults to rule-based guidance without a key.
+- `GEMINI_API_KEY`: optional AI-generated explanation of graph evidence; defaults to rule-based guidance without a key or if the provider fails. The UI offers an explicit opt-in to send bounded changed source excerpts for more concrete suggestions. The model does not replace the graph analysis.
 - `GEMINI_MODEL`: configurable Gemini model.
 - `PORT`: server port (default 3001).
 
@@ -71,7 +71,7 @@ Direct URL format: `http://localhost:3001/owner/repository`.
 
 ## Verification
 
-`npm test` covers cross-file aliases, direct/transitive impact, deleted files, formatting-only changes, cycles, multi-language adapters, module criticality, unfamiliar-language file fallback, API behavior, GitHub URL validation, and archive extraction limits. `npm run build` generates the production frontend.
+`npm test` covers cross-file aliases, direct/transitive impact, deleted files, formatting-only changes, cycles, multi-language adapters, module criticality, unfamiliar-language file fallback, API behavior, GitHub URL validation, and archive extraction limits, rule-based explanations, and mocked AI request/response and provider-failure behavior. A live AI call requires your own key and is not part of automated tests. `npm run build` generates the production frontend.
 
 ## Scope and next milestones
 
