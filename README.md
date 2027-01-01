@@ -1,6 +1,6 @@
 # ImpactLens
 
-**Multi-language code change impact analysis and dependency visualization.** Import a public GitHub repository, explore its symbol graph, edit a source file in the browser, then trace the potential impact on direct callers and transitive dependents.
+**Multi-language code change impact analysis and dependency visualization.** Import a public GitHub repository, explore its symbol graph, edit a source file using the integrated StackBlitz browser editor, then trace the potential impact on direct callers and transitive dependents.
 
 ## Quick start
 
@@ -13,7 +13,7 @@ npm run build
 npm start
 ```
 
-Open **http://localhost:3001**. The bundled demonstration runs without external credentials. Click **Apply example change**, then **Analyze changes**. The report should identify the changed `discount()` signature, direct impact `cartTotal()`, and indirect impact `checkout()`, with evidence paths. The unrelated formatter should not be affected.
+Open **http://localhost:3001**. The bundled demonstration runs without external credentials. Approve the prompt to open StackBlitz, wait for the editor to connect, click **Apply example change**, then **Analyze changes**. The report should identify the changed `discount()` signature, direct impact `cartTotal()`, and indirect impact `checkout()`, with evidence paths. The unrelated formatter should not be affected.
 
 For frontend development, run `npm start` and `npm run dev` in separate terminals. Open the Vite URL.
 
@@ -27,7 +27,7 @@ For frontend development, run `npm start` and `npm run dev` in separate terminal
 | C / C++ | Experimental Tree-sitter declarations and unique local calls; does not infer cross-translation-unit linkage or virtual dispatch |
 | Go, Rust, Ruby, PHP, C# | On-demand Tree-sitter structural declarations and unique local calls; cross-module semantic resolution is not yet guaranteed |
 
-Other text-based languages and config files can be imported and edited using conservative file-level path analysis. Coverage is explicitly reported. The adapter registry makes further languages possible. We do not claim complete semantic analysis for all languages. Dynamic calls, runtime dependency injection, compiler-specific features, overloaded Java methods, C/C++ pointers and cross-language bindings may be unresolved. Ambiguous matches are omitted, rather than guessed.
+Other text-based languages and config files can be imported and edited using conservative file-level path analysis. Coverage is explicitly reported. The adapter registry makes further languages possible. StackBlitz is used as a text editor; running every language in its browser runtime is not supported. We do not claim complete semantic analysis for all languages. Dynamic calls, runtime dependency injection, compiler-specific features, overloaded Java methods, C/C++ pointers and cross-language bindings may be unresolved. Ambiguous matches are omitted, rather than guessed.
 
 ## Architecture
 
@@ -39,10 +39,10 @@ GitHub URL -> immutable baseline -> language adapters -> symbol graph
                                       |
                     evidence paths / risk / test guidance
                                       |
-       React + Monaco editor + React Flow visualization
+       React + StackBlitz SDK + React Flow visualization
 ```
 
-The Express API accepts in-memory source snapshots; the application never executes imported code. The project uses an explicit Analyze button, rather than parsing every keystroke. The risk score is a transparent heuristic, not a measured probability. Module criticality includes downstream reach and recognizable application entry points; the report gives migration and regression-test suggestions. It does not claim an application will collapse without runtime evidence.
+The Express API accepts in-memory source snapshots; ImpactLens never executes imported code. The embedded StackBlitz workspace receives source only after user consent, in a separate workspace directory with an inert root and no imported runtime scripts. StackBlitz is a third-party service and may require a supported browser/network; do not send confidential source or credentials. The StackBlitz SDK returns edited snapshots for analysis. The project uses an explicit Analyze button, rather than parsing every keystroke. The risk score is a transparent heuristic, not a measured probability. Module criticality includes downstream reach and recognizable application entry points; the report gives migration and regression-test suggestions. It does not claim an application will collapse without runtime evidence.
 
 ## Optional configuration
 
@@ -72,7 +72,7 @@ Direct URL format: `http://localhost:3001/owner/repository` (optional `?ref=deve
 
 ## Verification
 
-`npm test` covers cross-file aliases, direct/transitive impact, deleted files, formatting-only changes, cycles, multi-language adapters, module criticality, unfamiliar-language file fallback, API behavior, GitHub URL validation, and archive extraction limits, rule-based explanations, and mocked AI request/response and provider-failure behavior. A live AI call requires your own key and is not part of automated tests. `npm run build` generates the production frontend.
+`npm test` covers cross-file aliases, direct/transitive impact, deleted files, formatting-only changes, cycles, multi-language adapters, module criticality, unfamiliar-language file fallback, API behavior, GitHub URL validation, and archive extraction limits, rule-based explanations, and mocked AI request/response and provider-failure behavior. A live AI call requires your own key and is not part of automated tests. StackBlitz adapter tests validate consent-safe project creation, snapshot mapping, and sensitive path rejection. The real external editor connection and SDK-applied change-to-analysis flow were verified in a browser; continued connectivity depends on the external service. `npm run build` generates the production frontend.
 
 ## Scope and next milestones
 
