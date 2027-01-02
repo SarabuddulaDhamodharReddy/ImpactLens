@@ -72,7 +72,7 @@ Never deploy the shared report-history API with sensitive repositories or creden
 | POST   | /api/explain             | Explain evidence and recommend tests               |
 | GET    | /api/reports             | List persisted summaries when enabled              |
 
-Direct link: replace the GitHub hostname with `impactlens-0xyj.onrender.com` and leave the owner/repository path unchanged. Example: `https://impactlens-0xyj.onrender.com/owner/repository` (optional `?ref=develop` for a branch). It automatically imports the public repository; no separate import click is needed. A successful import updates the browser address, and **Copy direct link** lets you share it. The same route works on a verified custom domain without code changes. The exact `github.com` to `gitimpact.com` replacement requires owning and configuring `gitimpact.com`.
+Direct link: replace the GitHub hostname with `impactlens-0xyj.onrender.com` and leave the owner/repository path unchanged. Example: `https://impactlens-0xyj.onrender.com/owner/repository` (optional `?ref=develop` for a branch). It automatically imports the public repository; no separate import click is needed. GitHub-style `/commit/<sha>`, `/tree/<branch>`, and `/blob/<branch>/<file>` links also load the corresponding repository snapshot. For branch names containing a slash use an encoded branch or the explicit `?ref=feature%2Fname` parameter. A successful import updates the browser address, and **Copy direct link** lets you share it. The same route works on a verified custom domain without code changes. The exact `github.com` to `gitimpact.com` replacement requires owning and configuring `gitimpact.com`.
 
 ## Verification
 

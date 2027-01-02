@@ -7,7 +7,7 @@ import { toStackBlitzProject, snapshotFromVM, externalPath } from './stackblitzA
 import { assessSwitch, reconcileSnapshot } from './repositorySwitch.js';
 import ArchitectureGraph from './ArchitectureGraph.jsx';
 import WorkspaceTree from './WorkspaceTree.jsx';
-import { makeDirectLink, parseDirectLink } from './repositoryLink.js';
+import { makeDirectLink, parseDirectLink, parseGitHubLink } from './repositoryLink.js';
 
 const extLang = (p) =>
   ({
@@ -176,7 +176,11 @@ function App() {
     [selected, setSelected] = useState(null),
     [graph, setGraph] = useState(null),
     [report, setReport] = useState(null),
-    [error, setError] = useState(''),
+    [error, setError] = useState(() =>
+      location.pathname !== '/' && !parseDirectLink(location.href)
+        ? 'This link is not a supported repository, branch or commit URL. Enter a public GitHub repository link.'
+        : ''
+    ),
     [busy, setBusy] = useState(''),
     [notice, setNotice] = useState(''),
     [tab, setTab] = useState('graph'),
@@ -253,11 +257,19 @@ function App() {
         ? makeDirectLink(location.origin, data.name, request.ref)
         : null;
     setDirectLink(link);
+    if (request.kind === 'repository') {
+      setUrl(request.url);
+      setRef(request.ref || '');
+    }
     window.history.replaceState(null, '', link || '/');
   }
   async function requestLoad(request) {
     await task(request.kind === 'demo' ? 'Loading demo' : 'Importing repository', async () => {
-      if (request.kind === 'repository' && !request.url.trim()) throw Error('Enter a GitHub URL.');
+      if (request.kind === 'repository') {
+        const parsed = parseGitHubLink(request.url);
+        if (!parsed) throw Error('Enter a valid public GitHub repository, branch or commit URL.');
+        request = { ...request, url: parsed.githubUrl, ref: parsed.ref || request.ref.trim() };
+      }
       const check = await assessSwitch({
         baseline,
         workspace,
@@ -367,6 +379,8 @@ function App() {
   }
   function confirmStack() {
     try {
+      if (!Object.keys(workspace).length)
+        throw Error('Import a repository before opening StackBlitz.');
       stackSeed.current = toStackBlitzProject(name, workspace);
       stackSeedFiles.current = { ...workspace };
       stackInitial.current = null;
@@ -567,6 +581,8 @@ function App() {
           <div className="tabs">
             <button
               className={tab === 'stackblitz' ? 'active' : ''}
+              disabled={!files.length || !!busy}
+              title={!files.length ? 'Import a repository first' : 'Open StackBlitz editor'}
               onClick={() => (stackActive ? setTab('stackblitz') : setStackConsent(true))}
             >
               ▣ StackBlitz
