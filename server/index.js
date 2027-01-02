@@ -7,13 +7,15 @@ import { analyze, buildGraph } from './analyzer.js';
 import { importRepo } from './github.js';
 import { prepareLanguages } from './languages.js';
 import { acceptableSource } from './modules.js';
-import { explainReport } from './explanations.js';
+import { createAiReviewer } from './aiQuota.js';
 import { demo, demoChange } from './demo.js';
 const app = express();
+const reviewWithAI = createAiReviewer();
 app.use(express.json({ limit: '8mb' }));
 app.get('/api/health', (q, r) =>
   r.json({
     status: 'ok',
+    ai: process.env.GEMINI_API_KEY ? 'configured' : 'not configured',
     database: mongoose.connection.readyState === 1 ? 'connected' : 'optional / disabled',
   })
 );
@@ -97,15 +99,35 @@ app.get('/api/reports', async (q, r) => {
   r.json(await Analysis.find().sort({ createdAt: -1 }).limit(20).lean());
 });
 app.post('/api/explain', async (q, r) => {
-  const { changes = [], impacts = [], modules = [], snippets = [] } = q.body || {};
+  const {
+    changes = [],
+    impacts = [],
+    modules = [],
+    moduleImpacts = [],
+    warnings = [],
+    snippets = [],
+    includeSnippets = false,
+  } = q.body || {};
   if (
     !Array.isArray(changes) ||
     !Array.isArray(impacts) ||
     !Array.isArray(modules) ||
+    !Array.isArray(moduleImpacts) ||
+    !Array.isArray(warnings) ||
     !Array.isArray(snippets)
   )
     return r.status(400).json({ error: 'Invalid report' });
-  r.json(await explainReport({ changes, impacts, modules, snippets }));
+  r.json(
+    await reviewWithAI({
+      changes,
+      impacts,
+      modules,
+      moduleImpacts,
+      warnings,
+      snippets,
+      includeSnippets,
+    })
+  );
 });
 app.use(express.static(path.resolve('dist')));
 app.get(/.*/, (q, r) => r.sendFile(path.resolve('dist/index.html')));

@@ -186,7 +186,8 @@ function App() {
     [history, setHistory] = useState([]),
     [moduleMode, setModuleMode] = useState(false),
     [architectureMode, setArchitectureMode] = useState(true),
-    [includeSnippets, setIncludeSnippets] = useState(false);
+    [includeSnippets, setIncludeSnippets] = useState(false),
+    [aiConfigured, setAiConfigured] = useState(false);
   const [stackActive, setStackActive] = useState(false),
     [stackReady, setStackReady] = useState(false),
     [stackConsent, setStackConsent] = useState(false),
@@ -228,6 +229,7 @@ function App() {
     setSelected(Object.keys(data.files).sort()[0] || null);
     setReport(null);
     setExplanation(null);
+    setIncludeSnippets(false);
     setArchitectureMode(true);
     setDemoPatch(data.demoChange || null);
     setNotice(
@@ -287,6 +289,9 @@ function App() {
   }
   useEffect(() => {
     if (url) importRepo();
+    api('health')
+      .then((status) => setAiConfigured(status.ai === 'configured'))
+      .catch(() => {});
   }, []);
   const run = () =>
     task('Analyzing changes', async () => {
@@ -300,12 +305,15 @@ function App() {
       setTab('graph');
     });
   const explain = () =>
-    task('Generating explanation', async () =>
+    task('Generating AI impact review', async () =>
       setExplanation(
         await api('explain', {
           changes: report.changes,
           impacts: report.impacts,
           modules: report.modules?.assessments || [],
+          moduleImpacts: report.modules?.impacts || [],
+          warnings: report.warnings || [],
+          includeSnippets,
           snippets: includeSnippets
             ? dirty.slice(0, 5).map((file) => ({
                 file,
@@ -437,7 +445,11 @@ function App() {
     });
   }
   function download() {
-    let data = JSON.stringify(report, null, 2),
+    let data = JSON.stringify(
+        { ...report, ...(explanation ? { aiReview: explanation } : {}) },
+        null,
+        2
+      ),
       a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
     a.download = 'impactlens-report.json';
@@ -455,7 +467,7 @@ function App() {
           </div>
         </div>
         <div className="header-right">
-          <span className="badge">STATIC ANALYSIS</span>
+          <span className="badge">STATIC ANALYSIS{aiConfigured ? ' + GEMINI' : ''}</span>
           <button onClick={demo} disabled={!!busy}>
             Load demo
           </button>
@@ -682,6 +694,78 @@ function App() {
           {report ? (
             <div className="report">
               <p className="muted">{report.explanation}</p>
+              <section className="ai-review">
+                <div className="ai-review-heading">
+                  <h3>AI IMPACT REVIEW</h3>
+                  <span className="ai-status">
+                    {aiConfigured ? 'Gemini configured' : 'Static guidance'}
+                  </span>
+                </div>
+                <p className="muted">
+                  Review what might break, why, safer alternatives, and targeted tests. Clicking the
+                  button sends dependency evidence to Google Gemini when configured.
+                </p>
+                <label className="ai-consent">
+                  <input
+                    type="checkbox"
+                    checked={includeSnippets}
+                    onChange={(e) => setIncludeSnippets(e.target.checked)}
+                  />
+                  Also send bounded changed-code excerpts for more precise fixes. Do not share
+                  confidential code or credentials. Free-tier data may be used to improve Google's
+                  products.
+                </label>
+                <button
+                  className="wide primary"
+                  disabled={
+                    !!busy || (!report.changes.length && !report.modules?.assessments?.length)
+                  }
+                  onClick={explain}
+                >
+                  {aiConfigured ? 'Generate AI impact review' : 'Generate impact guidance'}
+                </button>
+                {explanation && (
+                  <div className="explain" aria-live="polite">
+                    <small>
+                      {explanation.mode === 'gemini'
+                        ? 'GEMINI · ' + explanation.model + (explanation.cached ? ' · cached' : '')
+                        : 'RULE-BASED GUIDANCE'}
+                    </small>
+                    {explanation.warning && <p className="warning">{explanation.warning}</p>}
+                    <p>{explanation.text}</p>
+                    {explanation.analysis?.findings.map((finding, index) => (
+                      <div className="ai-finding" key={finding.target + index}>
+                        <div className="ai-finding-title">
+                          <b>{finding.target}</b>
+                          <span className="risk">{finding.risk}</span>
+                        </div>
+                        <strong>Why it matters</strong>
+                        <p>{finding.why}</p>
+                        <strong>Safer change</strong>
+                        <p>{finding.mitigation}</p>
+                        <strong>Regression test</strong>
+                        <p>{finding.test}</p>
+                        {finding.evidence.length > 0 && (
+                          <p className="path">Evidence: {finding.evidence.join(' · ')}</p>
+                        )}
+                      </div>
+                    ))}
+                    {explanation.analysis?.limitations?.length > 0 && (
+                      <div className="ai-finding">
+                        <strong>Uncertainties</strong>
+                        <ul className="mitigation">
+                          {explanation.analysis.limitations.map((item, index) => (
+                            <li key={index}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <p className="muted">
+                      AI suggestions are advisory. Verify them using your actual code and tests.
+                    </p>
+                  </div>
+                )}
+              </section>
               <h3>MODULE CRITICALITY</h3>
               {report.modules?.assessments?.map((m) => (
                 <article key={m.file}>
@@ -758,26 +842,6 @@ function App() {
                   {w.file}:{w.line} · {w.expression || w.message}
                 </p>
               ))}
-              <label className="ai-consent">
-                <input
-                  type="checkbox"
-                  checked={includeSnippets}
-                  onChange={(e) => setIncludeSnippets(e.target.checked)}
-                />{' '}
-                Include changed code excerpts when requesting AI advice.
-              </label>
-              <button className="wide" disabled={!!busy} onClick={explain}>
-                Generate test recommendations
-              </button>
-              {explanation && (
-                <div className="explain">
-                  <small>
-                    {explanation.mode === 'gemini' ? 'GEMINI EXPLANATION' : 'RULE-BASED GUIDANCE'}
-                  </small>
-                  {explanation.warning && <p className="warning">{explanation.warning}</p>}
-                  <p>{explanation.text}</p>
-                </div>
-              )}
             </div>
           ) : (
             <div className="empty">

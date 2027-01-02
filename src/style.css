@@ -994,3 +994,41 @@ footer span {
 .architecture-node .architecture-file-links {
   overflow: hidden;
 }
+
+.ai-review {
+  padding: 12px;
+  margin-top: 12px;
+  border: 1px solid #34566a;
+  border-radius: 10px;
+  background: #122236;
+}
+.ai-review-heading,
+.ai-finding-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+.ai-review-heading h3 {
+  margin: 0;
+  color: #8bdbd2;
+}
+.ai-status {
+  color: #8bdbd2;
+  font-size: 10px;
+  text-align: right;
+}
+.ai-finding {
+  padding: 9px 0;
+  border-top: 1px solid #344a61;
+  overflow-wrap: anywhere;
+}
+.ai-finding strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #91bccf;
+}
+.ai-finding p {
+  margin: 4px 0 8px;
+}
