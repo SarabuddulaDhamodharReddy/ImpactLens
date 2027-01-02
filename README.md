@@ -19,13 +19,13 @@ For frontend development, run `npm start` and `npm run dev` in separate terminal
 
 ## Supported source languages
 
-| Language | Analysis |
-| --- | --- |
-| JavaScript / JSX, TypeScript / TSX | TypeScript Compiler API symbol, alias and module resolution; calls, references, inheritance and instantiation |
-| Python | Tree-sitter syntax, local declarations, uniquely resolved explicit module imports/aliases and calls |
-| Java | Tree-sitter declarations, unique explicit class imports, package and static/local calls; conservative resolution |
-| C / C++ | Experimental Tree-sitter declarations and unique local calls; does not infer cross-translation-unit linkage or virtual dispatch |
-| Go, Rust, Ruby, PHP, C# | On-demand Tree-sitter structural declarations and unique local calls; cross-module semantic resolution is not yet guaranteed |
+| Language                           | Analysis                                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| JavaScript / JSX, TypeScript / TSX | TypeScript Compiler API symbol, alias and module resolution; calls, references, inheritance and instantiation                   |
+| Python                             | Tree-sitter syntax, local declarations, uniquely resolved explicit module imports/aliases and calls                             |
+| Java                               | Tree-sitter declarations, unique explicit class imports, package and static/local calls; conservative resolution                |
+| C / C++                            | Experimental Tree-sitter declarations and unique local calls; does not infer cross-translation-unit linkage or virtual dispatch |
+| Go, Rust, Ruby, PHP, C#            | On-demand Tree-sitter structural declarations and unique local calls; cross-module semantic resolution is not yet guaranteed    |
 
 Other text-based languages and config files can be imported and edited using conservative file-level path analysis. Coverage is explicitly reported. The adapter registry makes further languages possible. StackBlitz is used as a text editor; running every language in its browser runtime is not supported. We do not claim complete semantic analysis for all languages. Dynamic calls, runtime dependency injection, compiler-specific features, overloaded Java methods, C/C++ pointers and cross-language bindings may be unresolved. Ambiguous matches are omitted, rather than guessed.
 
@@ -58,15 +58,15 @@ Never deploy the shared report-history API with sensitive repositories or creden
 
 ## API
 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | /api/health | Health and optional database status |
-| GET | /api/demo | Example files and patch |
-| POST | /api/repositories/import | Import a public GitHub URL and optional branch/ref |
-| POST | /api/graph | Build the graph from a source snapshot |
-| POST | /api/analyze | Compare baseline and workspace |
-| POST | /api/explain | Explain evidence and recommend tests |
-| GET | /api/reports | List persisted summaries when enabled |
+| Method | Route                    | Purpose                                            |
+| ------ | ------------------------ | -------------------------------------------------- |
+| GET    | /api/health              | Health and optional database status                |
+| GET    | /api/demo                | Example files and patch                            |
+| POST   | /api/repositories/import | Import a public GitHub URL and optional branch/ref |
+| POST   | /api/graph               | Build the graph from a source snapshot             |
+| POST   | /api/analyze             | Compare baseline and workspace                     |
+| POST   | /api/explain             | Explain evidence and recommend tests               |
+| GET    | /api/reports             | List persisted summaries when enabled              |
 
 Direct URL format: `http://localhost:3001/owner/repository` (optional `?ref=develop` for a branch).
 
