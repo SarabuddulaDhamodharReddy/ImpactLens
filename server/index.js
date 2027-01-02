@@ -13,6 +13,11 @@ import { demo, demoChange } from './demo.js';
 const app = express();
 const reviewWithAI = createAiReviewer();
 app.use(express.json({ limit: '8mb' }));
+// Do not allow source snapshots or analysis responses to be stored in intermediary caches.
+app.use('/api', (request, response, next) => {
+  response.set('Cache-Control', 'no-store');
+  next();
+});
 app.get('/api/health', (q, r) =>
   r.json({
     status: 'ok',

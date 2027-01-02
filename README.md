@@ -96,3 +96,7 @@ Inspired by the architecture-first grouping and ELK layout described in the [Git
 - Optional full file map, module and symbol views, zoom-to-fit, expanded view, and Mermaid text export.
 
 The grouping and local variable metadata are determined without an AI call. No GitDiagram source code is copied; its public architecture is a design reference.
+
+### Clean Vercel URL
+
+The optional `deploy/vercel` project is a static Vercel gateway. Its catch-all rewrite forwards the original repository path, assets, query string and API requests to the existing Render service. Deploy this directory as an Other/static project on a Hobby plan. No Gemini credentials or additional server are needed on Vercel. Keep Render available as the origin. API responses are not cacheable.
