@@ -2,6 +2,19 @@
 
 **Multi-language code change impact analysis and dependency visualization.** Import a public GitHub repository, explore its symbol graph, edit a source file using the integrated StackBlitz browser editor, then trace the potential impact on direct callers and transitive dependents.
 
+## Live demo
+
+**[Open ImpactLens](https://gitimpact.vercel.app/)** · [Import this project's full development branch directly](https://gitimpact.vercel.app/SarabuddulaDhamodharReddy/ImpactLens?ref=develop)
+
+The application is hosted on the Vercel Hobby plan with a Render free web service as its origin. A public GitHub repository, branch, commit or standard file URL opens the corresponding source snapshot. No GitHub write permission is required. The original Render URL remains available as a fallback. Allow extra startup time if the free Render service has been idle.
+
+### Two-minute demo
+
+1. Open the live app and select **Load demo**.
+2. Allow StackBlitz to open the temporary workspace. Select **Apply example change**, then **Analyze changes**.
+3. Follow the changed `discount(price, rate)` contract to its direct caller `cartTotal()` and indirect caller `checkout()`. The unrelated formatter stays unaffected.
+4. Select **Generate AI impact review** to see advisory mitigation and regression-test suggestions. The static graph and risk estimates work independently of Gemini.
+
 ## Quick start
 
 Requirements: Node.js 22+ and npm.
@@ -72,19 +85,19 @@ Never deploy the shared report-history API with sensitive repositories or creden
 | POST   | /api/explain             | Explain evidence and recommend tests               |
 | GET    | /api/reports             | List persisted summaries when enabled              |
 
-Direct link: replace the GitHub hostname with `impactlens-0xyj.onrender.com` and leave the owner/repository path unchanged. Example: `https://impactlens-0xyj.onrender.com/owner/repository` (optional `?ref=develop` for a branch). It automatically imports the public repository; no separate import click is needed. GitHub-style `/commit/<sha>`, `/tree/<branch>`, and `/blob/<branch>/<file>` links also load the corresponding repository snapshot. For branch names containing a slash use an encoded branch or the explicit `?ref=feature%2Fname` parameter. A successful import updates the browser address, and **Copy direct link** lets you share it. The same route works on a verified custom domain without code changes. The exact `github.com` to `gitimpact.com` replacement requires owning and configuring `gitimpact.com`.
+Direct link: replace the GitHub hostname with `gitimpact.vercel.app` and leave the owner/repository path unchanged. Example: `https://gitimpact.vercel.app/owner/repository` (optional `?ref=develop` for a branch). It automatically imports the public repository; no separate import click is needed. GitHub-style `/commit/<sha>`, `/tree/<branch>`, and `/blob/<branch>/<file>` links also load the corresponding repository snapshot. For branch names containing a slash use an encoded branch or the explicit `?ref=feature%2Fname` parameter. A successful import updates the browser address, and **Copy direct link** lets you share it. The same route works on a verified custom domain without code changes. The exact `github.com` to `gitimpact.com` replacement requires owning and configuring `gitimpact.com`.
 
 ## Verification
 
-`npm test` covers cross-file aliases, direct/transitive impact, deleted files, formatting-only changes, cycles, multi-language adapters, module criticality, unfamiliar-language file fallback, API behavior, GitHub URL validation, and archive extraction limits, rule-based explanations, and mocked AI request/response and provider-failure behavior. A live AI call requires your own key and is not part of automated tests. StackBlitz adapter tests validate consent-safe project creation, snapshot mapping, and sensitive path rejection. The real external editor connection and SDK-applied change-to-analysis flow were verified in a browser; continued connectivity depends on the external service. `npm run build` generates the production frontend.
+`npm test` covers cross-file aliases, direct/transitive impact, deleted files, formatting-only changes, cycles, multi-language adapters, module criticality, unfamiliar-language file fallback, API behavior, GitHub URL validation, and archive extraction limits, rule-based explanations, and mocked AI request/response and provider-failure behavior. A live AI call requires a configured key and is not part of automated tests. The deployed app's real Gemini response was separately verified through the Vercel address. StackBlitz adapter tests validate consent-safe project creation, snapshot mapping, and sensitive path rejection. The real external editor connection and SDK-applied change-to-analysis flow were verified in a browser; continued connectivity depends on the external service. `npm run build` generates the production frontend.
 
 ## Scope and next milestones
 
-This is a working prototype, not a production-ready static analysis service. Current GitHub imports limit compressed archive size to 20 MB, total source to 4 MB, individual file size to 150 KB, and count to 200 files, and flag partial imports. Archives are inspected in memory; files are not extracted onto the filesystem. More advanced work includes full cross-language resolution, incremental parsing, large-project graph clustering, proper per-user accounts and saved workspaces, Git commit comparisons, and deployment.
+This is a working prototype, not a production-ready static analysis service. Current GitHub imports limit compressed archive size to 20 MB, total source to 4 MB, individual file size to 150 KB, and count to 200 files, and flag partial imports. Archives are inspected in memory; files are not extracted onto the filesystem. More advanced work includes full cross-language resolution, incremental parsing, large-project graph clustering, proper per-user accounts and saved workspaces, Git commit comparisons, and broader deployment scalability.
 
 ## Free demo deployment
 
-The included Render blueprint targets the free web-service plan, serving the frontend and API on the same origin. A custom domain is optional. To use the literal "replace hub with impact" URL (for example, a domain shaped like gitimpact.com), the team must obtain and configure that domain; the repository route itself is already implemented. No domain registration or hosted service is provisioned by this repository.
+The included Render blueprint targets the free web-service plan, serving the frontend and API on the same origin. A custom domain is optional. To use the literal "replace hub with impact" URL (for example, a domain shaped like gitimpact.com), the team must obtain and configure that domain; the repository route itself is already implemented. Domain registration is not provisioned by this repository. The live demonstration uses the free Vercel subdomain instead.
 
 ## Visual navigation
 
@@ -99,4 +112,4 @@ The grouping and local variable metadata are determined without an AI call. No G
 
 ### Clean Vercel URL
 
-The optional `deploy/vercel` project is a static Vercel gateway. Its catch-all rewrite forwards the original repository path, assets, query string and API requests to the existing Render service. Deploy this directory as an Other/static project on a Hobby plan. No Gemini credentials or additional server are needed on Vercel. Keep Render available as the origin. API responses are not cacheable.
+The live `deploy/vercel` project is a static Vercel gateway. Its catch-all rewrite forwards the original repository path, assets, query string and API requests to the existing Render service. Deploy this directory as an Other/static project on a Hobby plan. No Gemini credentials or additional server are needed on Vercel. Keep Render available as the origin. API responses are not cacheable.
