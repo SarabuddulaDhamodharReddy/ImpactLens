@@ -1032,3 +1032,10 @@ footer span {
 .ai-finding p {
   margin: 4px 0 8px;
 }
+
+.direct-link {
+  font-size: 11px;
+  color: #8bdbd2;
+  padding: 5px 8px;
+  margin-top: 7px;
+}

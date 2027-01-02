@@ -7,6 +7,7 @@ import { toStackBlitzProject, snapshotFromVM, externalPath } from './stackblitzA
 import { assessSwitch, reconcileSnapshot } from './repositorySwitch.js';
 import ArchitectureGraph from './ArchitectureGraph.jsx';
 import WorkspaceTree from './WorkspaceTree.jsx';
+import { makeDirectLink, parseDirectLink } from './repositoryLink.js';
 
 const extLang = (p) =>
   ({
@@ -167,11 +168,9 @@ function Graph({ graph, report, onSelect, moduleMode = false }) {
 }
 function App() {
   const [name, setName] = useState('No repository'),
-    [url, setUrl] = useState(() => {
-      const a = location.pathname.split('/').filter(Boolean);
-      return a.length === 2 ? 'https://github.com/' + a.join('/') : '';
-    }),
-    [ref, setRef] = useState(() => new URLSearchParams(location.search).get('ref') || ''),
+    [url, setUrl] = useState(() => parseDirectLink(location.href)?.githubUrl || ''),
+    [ref, setRef] = useState(() => parseDirectLink(location.href)?.ref || ''),
+    [directLink, setDirectLink] = useState(null),
     [baseline, setBaseline] = useState({}),
     [workspace, setWorkspace] = useState({}),
     [selected, setSelected] = useState(null),
@@ -249,6 +248,12 @@ function App() {
         ? await api('demo')
         : await api('repositories/import', { url: request.url, ref: request.ref || undefined });
     await loadRepo(data);
+    const link =
+      request.kind === 'repository'
+        ? makeDirectLink(location.origin, data.name, request.ref)
+        : null;
+    setDirectLink(link);
+    window.history.replaceState(null, '', link || '/');
   }
   async function requestLoad(request) {
     await task(request.kind === 'demo' ? 'Loading demo' : 'Importing repository', async () => {
@@ -512,6 +517,20 @@ function App() {
         <div className="repo">
           <b>{name}</b>
           <small>{notice}</small>
+          {directLink && (
+            <button
+              className="direct-link"
+              onClick={() =>
+                task('Copying direct repository link', async () => {
+                  await navigator.clipboard.writeText(directLink);
+                  setNotice('Direct repository link copied');
+                })
+              }
+              title={directLink}
+            >
+              Copy direct link
+            </button>
+          )}
         </div>
       </section>
       {busy && <div className="alert info">◌ {busy}…</div>}
