@@ -1,3 +1,4 @@
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const clip = (v, n = 400) => String(v ?? '').slice(0, n);
 const list = (value, limit) => (Array.isArray(value) ? value.filter(Boolean).slice(0, limit) : []);
 const redact = (value, limit = 3500) =>
@@ -102,7 +103,7 @@ export async function explainReport(
   report,
   {
     key = process.env.GEMINI_API_KEY,
-    model = process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+    model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
     request = fetch,
   } = {}
 ) {
@@ -138,7 +139,7 @@ export async function explainReport(
             ...(model.startsWith('gemini-3') ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}),
           },
         }),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(45000),
       }
     );
     if (!response.ok) {
@@ -152,7 +153,11 @@ export async function explainReport(
         .map((p) => p.text)
         .filter(Boolean)
         .join('\n');
-    if (!text) throw Error('AI explanation was empty.');
+    if (!text) {
+      const failure = new Error('AI explanation was empty.');
+      failure.empty = true;
+      throw failure;
+    }
     const analysis = parseAnalysis(text, facts);
     return {
       mode: 'gemini',
@@ -161,19 +166,22 @@ export async function explainReport(
       ...(analysis ? { analysis } : {}),
     };
   } catch (e) {
+    let reason = 'provider_unavailable';
+    if (e.name === 'TimeoutError' || e.name === 'AbortError') reason = 'provider_timeout';
+    else if (e.cause?.code === 'UND_ERR_CONNECT_TIMEOUT') reason = 'provider_connect_timeout';
+    else if (e instanceof TypeError && !e.status) reason = 'provider_network';
+    else if (e.empty) reason = 'provider_empty';
+    else if (e.status === 429) reason = 'provider_quota';
+    else if ([401, 403].includes(e.status)) reason = 'provider_access';
+    else if (e.status === 404) reason = 'model_unavailable';
+    else if (e.status === 400) reason = 'provider_request';
+    else if (e.status >= 500) reason = 'provider_server';
+    // Log only an enumerated diagnostic, never provider bodies, keys, or source.
+    console.warn('Gemini review:', reason);
     return {
       mode: 'deterministic',
       text: fallback,
-      reason:
-        e.status === 429
-          ? 'provider_quota'
-          : e.status === 401 || e.status === 403
-            ? 'provider_access'
-            : e.status === 404
-              ? 'model_unavailable'
-              : e.status === 400
-                ? 'provider_request'
-                : 'provider_unavailable',
+      reason,
       warning: 'Gemini is unavailable for this request; showing evidence-based guidance instead.',
     };
   }

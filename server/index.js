@@ -8,6 +8,7 @@ import { importRepo } from './github.js';
 import { prepareLanguages } from './languages.js';
 import { acceptableSource } from './modules.js';
 import { createAiReviewer } from './aiQuota.js';
+import { DEFAULT_GEMINI_MODEL } from './explanations.js';
 import { demo, demoChange } from './demo.js';
 const app = express();
 const reviewWithAI = createAiReviewer();
@@ -16,6 +17,7 @@ app.get('/api/health', (q, r) =>
   r.json({
     status: 'ok',
     ai: process.env.GEMINI_API_KEY ? 'configured' : 'not configured',
+    aiModel: process.env.GEMINI_API_KEY ? process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL : null,
     database: mongoose.connection.readyState === 1 ? 'connected' : 'optional / disabled',
   })
 );
