@@ -4,7 +4,7 @@ import { ReactFlow, Background, Controls, MiniMap, MarkerType, Position } from '
 import '@xyflow/react/dist/style.css';
 import './style.css';
 import { toStackBlitzProject, snapshotFromVM, externalPath } from './stackblitzAdapter.js';
-import { assessSwitch } from './repositorySwitch.js';
+import { assessSwitch, reconcileSnapshot } from './repositorySwitch.js';
 import ArchitectureGraph from './ArchitectureGraph.jsx';
 import WorkspaceTree from './WorkspaceTree.jsx';
 
@@ -293,9 +293,16 @@ function App() {
       .then((status) => setAiConfigured(status.ai === 'configured'))
       .catch(() => {});
   }, []);
+  async function readEditedWorkspace() {
+    return reconcileSnapshot(
+      stackSeedFiles.current,
+      stackInitial.current,
+      await snapshotFromVM(stackVM.current)
+    );
+  }
   const run = () =>
     task('Analyzing changes', async () => {
-      const current = stackActive ? await snapshotFromVM(stackVM.current) : workspace;
+      const current = stackActive ? await readEditedWorkspace() : workspace;
       setWorkspace(current);
       let out = await api('analyze', { name, baseline, workspace: current, save: true });
       setReport(out);
@@ -435,7 +442,7 @@ function App() {
   async function closeStack() {
     await task('Synchronizing editor', async () => {
       if (stackVM.current) {
-        const current = await snapshotFromVM(stackVM.current);
+        const current = await readEditedWorkspace();
         setWorkspace(current);
         setSelected((p) => (Object.hasOwn(current, p) ? p : Object.keys(current)[0] || null));
       }
@@ -578,7 +585,7 @@ function App() {
                             destroy: [],
                           });
                           await stackVM.current.editor.openFile(externalPath('src/discount.js'));
-                          setWorkspace(await snapshotFromVM(stackVM.current));
+                          setWorkspace(await readEditedWorkspace());
                         })
                       }
                     >

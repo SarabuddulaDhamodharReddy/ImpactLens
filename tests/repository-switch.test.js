@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assessSwitch, changedFiles } from '../src/repositorySwitch.js';
+import { assessSwitch, changedFiles, reconcileSnapshot } from '../src/repositorySwitch.js';
 test('unchanged external editor can be switched without warning', async () => {
   const baseline = { 'a.js': 'x' };
   const r = await assessSwitch({
@@ -50,4 +50,13 @@ test('provider-normalized initial snapshot is not mistaken for user edits', asyn
     seed: baseline,
   });
   assert.deepEqual(r.changed, []);
+});
+
+test('analysis restores normalized unchanged files while preserving edits, additions and deletions', () => {
+  const seed = { 'a.js': 'a\n', 'b.js': 'b\n', 'deleted.js': 'd' };
+  const initial = { 'a.js': 'a\r\n', 'b.js': 'b\r\n', 'deleted.js': 'd', 'generated.js': 'g' };
+  const current = { 'a.js': 'a\r\n', 'b.js': 'changed', 'generated.js': 'g', 'new.js': 'n' };
+  const reconciled = reconcileSnapshot(seed, initial, current);
+  assert.deepEqual(reconciled, { 'a.js': 'a\n', 'b.js': 'changed', 'new.js': 'n' });
+  assert.deepEqual(changedFiles(seed, reconciled), ['b.js', 'deleted.js', 'new.js']);
 });
