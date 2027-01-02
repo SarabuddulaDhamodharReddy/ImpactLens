@@ -6,6 +6,10 @@
   "outputDirectory": "public",
   "rewrites": [
     {
+      "source": "/",
+      "destination": "https://impactlens-0xyj.onrender.com/"
+    },
+    {
       "source": "/:path*",
       "destination": "https://impactlens-0xyj.onrender.com/:path*"
     }
